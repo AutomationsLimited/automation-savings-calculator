@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Automation Savings Calculator</title>
+<meta name="description" content="Free, open-source calculator: see how many hours and dollars your team wastes on repetitive tasks each year, and what automation would save." />
+<style>
+  :root { --bg:#f7f8fa; --panel:#fff; --border:#e2e5ea; --text:#1a1d23; --muted:#6b7280; --blue:#2563eb; --blue-dark:#1d4ed8; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; background:var(--bg); color:var(--text); }
+  header { max-width:720px; margin:0 auto; padding:40px 20px 10px; text-align:center; }
+  header h1 { font-size:28px; margin:0 0 8px; }
+  header p { color:var(--muted); margin:0; font-size:15px; }
+  header a { color:var(--blue); text-decoration:none; }
+  main { max-width:720px; margin:0 auto; padding:20px 20px 60px; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:28px; margin-bottom:20px; }
+  label { display:block; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:var(--muted); margin-bottom:6px; }
+  .row { margin-bottom:18px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:560px) { .grid2 { grid-template-columns:1fr; } }
+  input { width:100%; border:1px solid var(--border); border-radius:10px; padding:12px 14px; font-size:14px; font-family:inherit; color:var(--text); background:#fff; }
+  input:focus { outline:none; border-color:var(--blue); box-shadow:0 0 0 3px rgba(37,99,235,0.12); }
+  .hint { color:var(--muted); font-size:12px; margin-top:6px; }
+  .actions { display:flex; gap:12px; margin-top:6px; }
+  button { font:inherit; cursor:pointer; border-radius:10px; padding:13px 20px; font-weight:700; font-size:14px; border:1px solid var(--border); background:var(--panel); }
+  button.primary { flex:1; background:var(--blue); border-color:var(--blue); color:#fff; }
+  button.primary:hover { background:var(--blue-dark); }
+  button.primary:disabled { opacity:0.5; cursor:not-allowed; }
+  .result { display:none; background:linear-gradient(135deg,#2563eb,#1e3a8a); color:#fff; text-align:center; border-radius:16px; padding:32px 24px; }
+  .result.show { display:block; }
+  .result .label { font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:#bfdbfe; margin-bottom:10px; }
+  .result .headline { font-size:30px; font-weight:800; line-height:1.3; margin:0 0 16px; }
+  .result .headline .amount { color:#a5f3fc; }
+  .result .desc { font-size:13px; color:#dbeafe; max-width:480px; margin:0 auto 24px; }
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; max-width:520px; margin:0 auto; }
+  @media (max-width:560px) { .stats { grid-template-columns:repeat(2,1fr); } }
+  .stat { background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.15); border-radius:12px; padding:12px; }
+  .stat .stat-label { font-size:10px; text-transform:uppercase; letter-spacing:0.04em; color:#bfdbfe; margin-bottom:4px; }
+  .stat .stat-value { font-size:16px; font-weight:700; }
+  footer { max-width:720px; margin:0 auto; padding:0 20px 60px; color:var(--muted); font-size:13px; text-align:center; }
+  footer a { color:var(--blue); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Automation Savings Calculator</h1>
+  <p>Free and open source. See how many hours and dollars your team wastes on repetitive tasks each year. Built by <a href="https://www.automationslimited.com" target="_blank" rel="noopener">Automations Limited</a>.</p>
+</header>
+
+<main>
+  <div class="card">
+    <div class="row grid2">
+      <div>
+        <label for="tasks">Number of repetitive tasks</label>
+        <input id="tasks" type="number" min="0" value="5" />
+      </div>
+      <div>
+        <label for="employees">Employees doing them</label>
+        <input id="employees" type="number" min="0" value="3" />
+      </div>
+    </div>
+    <div class="row grid2">
+      <div>
+        <label for="minutes">Average task time (minutes)</label>
+        <input id="minutes" type="number" min="0" value="15" />
+      </div>
+      <div>
+        <label for="frequency">Frequency (times/week per employee)</label>
+        <input id="frequency" type="number" min="0" value="10" />
+      </div>
+    </div>
+    <div class="row">
+      <label for="wage">Average hourly wage ($) — optional, for a dollar estimate</label>
+      <input id="wage" type="number" min="0" value="20" />
+    </div>
+    <div class="actions">
+      <button class="primary" id="calc">Calculate My Savings</button>
+      <button id="reset">Reset</button>
+    </div>
+  </div>
+
+  <div class="result" id="result">
+    <p class="label">Your estimate</p>
+    <p class="headline">Your team wastes<br /><span class="amount" id="hoursAmount">0 hours</span> a year on repetitive tasks</p>
+    <p class="desc" id="desc"></p>
+    <div class="stats">
+      <div class="stat"><div class="stat-label">Hours/week</div><div class="stat-value" id="weeklyHours">0</div></div>
+      <div class="stat"><div class="stat-label">Hours/year</div><div class="stat-value" id="annualHours">0</div></div>
+      <div class="stat"><div class="stat-label">Annual savings</div><div class="stat-value" id="annualSavings">$0</div></div>
+      <div class="stat"><div class="stat-label">Productivity</div><div class="stat-value" id="productivity">+0%</div></div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  Want this automated for real, not just estimated?
+  <a href="https://www.automationslimited.com" target="_blank" rel="noopener">Get a free automation audit</a>.
+  Source on <a href="https://github.com/AutomationsLimited/automation-savings-calculator" target="_blank" rel="noopener">GitHub</a>.
+</footer>
+
+<script>
+  const AUTOMATION_EFFICIENCY = 70; // %
+  const WEEKS_PER_YEAR = 52;
+  const HOURS_PER_EMPLOYEE_YEAR = 40 * WEEKS_PER_YEAR;
+
+  const currency = (n) =>
+    (Number.isFinite(n) ? n : 0).toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+
+  const tasksEl = document.getElementById('tasks');
+  const employeesEl = document.getElementById('employees');
+  const minutesEl = document.getElementById('minutes');
+  const frequencyEl = document.getElementById('frequency');
+  const wageEl = document.getElementById('wage');
+  const result = document.getElementById('result');
+
+  document.getElementById('calc').onclick = () => {
+    const t = Number(tasksEl.value) || 0;
+    const e = Number(employeesEl.value) || 0;
+    const m = Number(minutesEl.value) || 0;
+    const f = Number(frequencyEl.value) || 0;
+    const wage = Number(wageEl.value) || 0;
+
+    const weeklyMinutes = t * m * f * e;
+    const weeklyHours = weeklyMinutes / 60;
+    const annualHours = weeklyHours * WEEKS_PER_YEAR;
+    const hoursSavedAnnual = annualHours * (AUTOMATION_EFFICIENCY / 100);
+    const annualSavings = hoursSavedAnnual * wage;
+    const productivityIncrease = e > 0 ? (hoursSavedAnnual / (e * HOURS_PER_EMPLOYEE_YEAR)) * 100 : 0;
+
+    document.getElementById('hoursAmount').textContent = annualHours.toFixed(0) + ' hours';
+    document.getElementById('desc').textContent =
+      `Assuming a typical automation eliminates about ${AUTOMATION_EFFICIENCY}% of that workload, that's roughly ` +
+      `${hoursSavedAnnual.toFixed(0)} hours and ${currency(annualSavings)} back every year.`;
+    document.getElementById('weeklyHours').textContent = weeklyHours.toFixed(1);
+    document.getElementById('annualHours').textContent = annualHours.toFixed(0);
+    document.getElementById('annualSavings').textContent = currency(annualSavings);
+    document.getElementById('productivity').textContent = '+' + productivityIncrease.toFixed(1) + '%';
+    result.classList.add('show');
+  };
+
+  document.getElementById('reset').onclick = () => {
+    tasksEl.value = '5';
+    employeesEl.value = '3';
+    minutesEl.value = '15';
+    frequencyEl.value = '10';
+    wageEl.value = '20';
+    result.classList.remove('show');
+  };
+</script>
+
+</body>
+</html>
